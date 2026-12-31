@@ -1,0 +1,105 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "t": "minecraft:block/iron_block",
+  "particle": "minecraft:block/iron_block"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    0,
+    2
+   ],
+   "to": [
+    15,
+    9,
+    14
+   ],
+   "faces": {
+    "up": {
+     "texture": "#t"
+    },
+    "down": {
+     "texture": "#t"
+    },
+    "north": {
+     "texture": "#t"
+    },
+    "south": {
+     "texture": "#t"
+    },
+    "east": {
+     "texture": "#t"
+    },
+    "west": {
+     "texture": "#t"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    9,
+    4
+   ],
+   "to": [
+    7,
+    15,
+    8
+   ],
+   "faces": {
+    "up": {
+     "texture": "#t"
+    },
+    "down": {
+     "texture": "#t"
+    },
+    "north": {
+     "texture": "#t"
+    },
+    "south": {
+     "texture": "#t"
+    },
+    "east": {
+     "texture": "#t"
+    },
+    "west": {
+     "texture": "#t"
+    }
+   }
+  },
+  {
+   "from": [
+    9,
+    9,
+    8
+   ],
+   "to": [
+    13,
+    13,
+    12
+   ],
+   "faces": {
+    "up": {
+     "texture": "#t"
+    },
+    "down": {
+     "texture": "#t"
+    },
+    "north": {
+     "texture": "#t"
+    },
+    "south": {
+     "texture": "#t"
+    },
+    "east": {
+     "texture": "#t"
+    },
+    "west": {
+     "texture": "#t"
+    }
+   }
+  }
+ ]
+}

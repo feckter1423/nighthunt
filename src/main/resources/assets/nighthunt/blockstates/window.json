@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "nighthunt:block/window",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "nighthunt:block/window",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "nighthunt:block/window",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "nighthunt:block/window",
+   "y": 270
+  }
+ }
+}

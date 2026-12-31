@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "facing=north,down=false": {
+   "model": "nighthunt:block/pallet",
+   "y": 0
+  },
+  "facing=north,down=true": {
+   "model": "nighthunt:block/pallet_down",
+   "y": 0
+  },
+  "facing=east,down=false": {
+   "model": "nighthunt:block/pallet",
+   "y": 90
+  },
+  "facing=east,down=true": {
+   "model": "nighthunt:block/pallet_down",
+   "y": 90
+  },
+  "facing=south,down=false": {
+   "model": "nighthunt:block/pallet",
+   "y": 180
+  },
+  "facing=south,down=true": {
+   "model": "nighthunt:block/pallet_down",
+   "y": 180
+  },
+  "facing=west,down=false": {
+   "model": "nighthunt:block/pallet",
+   "y": 270
+  },
+  "facing=west,down=true": {
+   "model": "nighthunt:block/pallet_down",
+   "y": 270
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "facing=north,busy=false": {
+   "model": "nighthunt:block/hook",
+   "y": 0
+  },
+  "facing=north,busy=true": {
+   "model": "nighthunt:block/hook_busy",
+   "y": 0
+  },
+  "facing=east,busy=false": {
+   "model": "nighthunt:block/hook",
+   "y": 90
+  },
+  "facing=east,busy=true": {
+   "model": "nighthunt:block/hook_busy",
+   "y": 90
+  },
+  "facing=south,busy=false": {
+   "model": "nighthunt:block/hook",
+   "y": 180
+  },
+  "facing=south,busy=true": {
+   "model": "nighthunt:block/hook_busy",
+   "y": 180
+  },
+  "facing=west,busy=false": {
+   "model": "nighthunt:block/hook",
+   "y": 270
+  },
+  "facing=west,busy=true": {
+   "model": "nighthunt:block/hook_busy",
+   "y": 270
+  }
+ }
+}

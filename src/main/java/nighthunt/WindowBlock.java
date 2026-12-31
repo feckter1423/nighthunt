@@ -1,0 +1,48 @@
+package nighthunt;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.block.*;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.effect.*;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemPlacementContext;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.*;
+import net.minecraft.state.StateManager;
+import net.minecraft.state.property.*;
+import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.*;
+import net.minecraft.util.math.random.Random;
+import net.minecraft.util.shape.*;
+import net.minecraft.world.BlockView;
+import net.minecraft.world.World;
+
+public class WindowBlock extends HorizontalFacingBlock {
+    public static final MapCodec<WindowBlock> CODEC = createCodec(WindowBlock::new);
+    public WindowBlock(Settings settings) {
+        super(settings);
+        setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
+    }
+    @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) { builder.add(FACING); }
+    static VoxelShape wall(Direction f, double height) {
+        return f.getAxis() == Direction.Axis.Z ? createCuboidShape(0, 0, 6, 16, height, 10) : createCuboidShape(6, 0, 0, 10, height, 16);
+    }
+    @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext ctx) {
+        return wall(state.get(FACING), 16);
+    }
+    @Override protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext ctx) {
+        return wall(state.get(FACING), 24);
+    }
+    @Override protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        if (world.isClient) return ActionResult.SUCCESS;
+        Vault.over(world, pos, player, state.get(FACING));
+        return ActionResult.SUCCESS;
+    }
+
+    @Override protected MapCodec<? extends HorizontalFacingBlock> getCodec() { return CODEC; }
+    @Override public BlockState getPlacementState(ItemPlacementContext ctx) {
+        return getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+    }
+}

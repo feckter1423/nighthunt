@@ -1,0 +1,17 @@
+{
+ "schemaVersion": 1,
+ "id": "nighthunt",
+ "version": "0.1.0",
+ "name": "Night Hunt",
+ "environment": "*",
+ "entrypoints": {
+  "main": [
+   "nighthunt.NightHunt"
+  ]
+ },
+ "depends": {
+  "fabricloader": ">=0.16.0",
+  "minecraft": "1.21.1",
+  "fabric-api": "*"
+ }
+}
