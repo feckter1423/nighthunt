@@ -37,7 +37,7 @@ public class WindowBlock extends HorizontalFacingBlock {
     }
     @Override protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
         if (world.isClient) return ActionResult.SUCCESS;
-        Vault.over(world, pos, player, state.get(FACING));
+        Vault.window(world, pos, player, state.get(FACING));
         return ActionResult.SUCCESS;
     }
 
