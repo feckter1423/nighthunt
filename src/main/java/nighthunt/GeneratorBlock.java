@@ -46,6 +46,10 @@ public class GeneratorBlock extends HorizontalFacingBlock {
             player.sendMessage(Text.literal("Генератор уже полагоджено"), true);
             return ActionResult.SUCCESS;
         }
+        if (!isNear(player, pos)) {
+            player.sendMessage(Text.literal("Підійди впритул до генератора"), true);
+            return ActionResult.SUCCESS;
+        }
         if (CHECKS.containsKey(pos)) return ActionResult.SUCCESS; // ремонт стоїть, поки триває перевірка
         int p = state.get(PROGRESS) + 1;
         world.setBlockState(pos, state.with(PROGRESS, p).with(DONE, p >= MAX));
@@ -67,12 +71,19 @@ public class GeneratorBlock extends HorizontalFacingBlock {
         return ActionResult.SUCCESS;
     }
 
+    // гравець стоїть на одному з восьми сусідніх блоків
+    private static boolean isNear(PlayerEntity player, BlockPos pos) {
+        BlockPos p = player.getBlockPos();
+        return Math.abs(p.getX() - pos.getX()) <= 1 && Math.abs(p.getZ() - pos.getZ()) <= 1
+                && Math.abs(p.getY() - pos.getY()) <= 1;
+    }
+
     @Override protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
         Check check = CHECKS.get(pos);
         if (check == null) return;
         PlayerEntity player = world.getPlayerByUuid(check.player);
         int cell = (int) ((world.getTime() - check.start) / TICKS_PER_CELL);
-        if (player == null || cell >= BAR) { finish(false, state, world, pos, player); return; }
+        if (player == null || !isNear(player, pos) || cell >= BAR) { finish(false, state, world, pos, player); return; }
         boolean sneaking = player.isSneaking();
         if (sneaking && !check.wasSneaking) {
             finish(cell >= check.zone && cell < check.zone + ZONE, state, world, pos, player);
