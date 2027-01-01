@@ -34,14 +34,15 @@ public class HookBlock extends HorizontalFacingBlock {
         if (world.isClient) return ActionResult.SUCCESS;
         if (HUNG.containsValue(player.getUuid())) return ActionResult.SUCCESS;
         if (state.get(BUSY)) {
+            if (Roles.get(player.getUuid()) == Roles.Role.MURDERER) return ActionResult.SUCCESS;
             release(world, pos, state);
             player.sendMessage(Text.literal("Знято з гака"), true);
             return ActionResult.SUCCESS;
         }
-        PlayerEntity target = player;
-        for (PlayerEntity other : world.getPlayers())
-            if (other != player && !other.isSpectator() && other.squaredDistanceTo(pos.toCenterPos()) < 9
-                    && !HUNG.containsValue(other.getUuid())) { target = other; break; }
+        UUID carried = Carry.carried(player.getUuid());
+        PlayerEntity target = carried == null ? null : world.getPlayerByUuid(carried);
+        if (Roles.get(player.getUuid()) != Roles.Role.MURDERER || target == null) return ActionResult.SUCCESS;
+        Carry.drop(player.getUuid());
         HUNG.put(pos.toImmutable(), target.getUuid());
         UNTIL.put(pos.toImmutable(), world.getTime() + 400);
         world.setBlockState(pos, state.with(BUSY, true));

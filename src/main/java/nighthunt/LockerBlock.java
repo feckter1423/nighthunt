@@ -18,6 +18,7 @@ import net.minecraft.util.math.random.Random;
 import net.minecraft.util.shape.*;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
+import java.util.*;
 
 public class LockerBlock extends HorizontalFacingBlock {
     public static final MapCodec<LockerBlock> CODEC = createCodec(LockerBlock::new);
@@ -33,13 +34,49 @@ public class LockerBlock extends HorizontalFacingBlock {
     @Override protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext ctx) {
         return WALLS;
     }
+    private static final Map<BlockPos, UUID> CHECKING = new HashMap<>(); // шафа -> вбивця
+
+    private static boolean locked(BlockPos pos) {
+        UUID id = CHECKING.get(pos);
+        return id != null && Vault.busy(id);
+    }
+
+    // вбивця перевіряє шафу 1.5 с
+    private static void search(World world, BlockPos pos, PlayerEntity murderer) {
+        if (Vault.busy(murderer.getUuid()) || locked(pos)) return;
+        if (Carry.carried(murderer.getUuid()) != null) {
+            murderer.sendMessage(Text.literal("Ти вже несеш вижившого"), true);
+            return;
+        }
+        CHECKING.put(pos, murderer.getUuid());
+        world.playSound(null, pos, SoundEvents.BLOCK_WOODEN_DOOR_OPEN, SoundCategory.BLOCKS, 2f, 0.6f);
+        Vault.action(world, murderer, 30, "Перевіряєш шафу",
+                () -> world.getBlockState(pos).getBlock() instanceof LockerBlock,
+                () -> {
+                    CHECKING.remove(pos);
+                    for (PlayerEntity p : world.getPlayers())
+                        if (inside(p, pos) && Roles.get(p.getUuid()) == Roles.Role.SURVIVOR) {
+                            Carry.take(murderer.getUuid(), p.getUuid());
+                            murderer.sendMessage(Text.literal("Спіймав! Віднеси на гак"), false);
+                            return;
+                        }
+                    murderer.sendMessage(Text.literal("Тут порожньо"), false);
+                });
+    }
+
     private static boolean inside(PlayerEntity player, BlockPos pos) {
         return player.getBlockPos().equals(pos);
     }
     private static void leave(BlockState state, World world, BlockPos pos, PlayerEntity player) {
+        if (locked(pos)) return; // перевірка вже почалась
         BlockPos out = pos.offset(state.get(FACING));
         if (!world.getBlockState(out).getCollisionShape(world, out).isEmpty()) return;
         player.requestTeleport(out.getX() + 0.5, pos.getY(), out.getZ() + 0.5);
+        // встиг вийти перед вбивцею, що стоїть впритул: оглушення 3 с
+        if (Roles.get(player.getUuid()) == Roles.Role.SURVIVOR)
+            for (PlayerEntity m : world.getPlayers())
+                if (Roles.get(m.getUuid()) == Roles.Role.MURDERER && m.squaredDistanceTo(pos.toCenterPos()) <= 3.5)
+                    Vault.action(world, m, 60, "Оглушення", () -> true, () -> { });
         world.playSound(null, pos, SoundEvents.BLOCK_WOODEN_DOOR_OPEN, SoundCategory.BLOCKS, 1f, 1f);
     }
     @Override protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity) {
@@ -51,6 +88,11 @@ public class LockerBlock extends HorizontalFacingBlock {
     }
     @Override protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
         if (world.isClient) return ActionResult.SUCCESS;
+        if (Roles.get(player.getUuid()) == Roles.Role.MURDERER) {
+            if (player.squaredDistanceTo(pos.toCenterPos()) <= 3.5) search(world, pos.toImmutable(), player);
+            else player.sendMessage(Text.literal("Підійди впритул"), true);
+            return ActionResult.SUCCESS;
+        }
         if (inside(player, pos)) {
             leave(state, world, pos, player);
             return ActionResult.SUCCESS;

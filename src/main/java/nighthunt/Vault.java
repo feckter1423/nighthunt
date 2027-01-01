@@ -95,6 +95,8 @@ public final class Vault {
         world.playSound(null, pos, SoundEvents.BLOCK_WOOD_HIT, SoundCategory.BLOCKS, 2f, 0.6f);
     }
 
+    public static boolean busy(UUID id) { return MOVES.containsKey(id); }
+
     // дія на місці: прогрес, потім результат
     public static void action(World world, PlayerEntity player, int ticks, String label,
                               java.util.function.BooleanSupplier valid, Runnable done) {
