@@ -50,6 +50,10 @@ public class GeneratorBlock extends HorizontalFacingBlock {
             player.sendMessage(Text.literal("Підійди впритул до генератора"), true);
             return ActionResult.SUCCESS;
         }
+        if (Roles.get(player.getUuid()) == Roles.Role.MURDERER) {
+            damage(world, pos.toImmutable(), player);
+            return ActionResult.SUCCESS;
+        }
         if (CHECKS.containsKey(pos)) return ActionResult.SUCCESS; // ремонт стоїть, поки триває перевірка
         int p = state.get(PROGRESS) + 1;
         world.setBlockState(pos, state.with(PROGRESS, p).with(DONE, p >= MAX));
@@ -69,6 +73,24 @@ public class GeneratorBlock extends HorizontalFacingBlock {
             world.playSound(null, pos, SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.BLOCKS, 0.3f, 1f);
         }
         return ActionResult.SUCCESS;
+    }
+
+    // удар триває 1.8 с і знімає 5%
+    private static void damage(World world, BlockPos pos, PlayerEntity player) {
+        if (world.getBlockState(pos).get(PROGRESS) == 0) {
+            player.sendMessage(Text.literal("Тут нема чого ламати"), true);
+            return;
+        }
+        Vault.action(world, player, 36, "Пошкоджуєш генератор",
+                () -> {
+                    BlockState s = world.getBlockState(pos);
+                    return s.getBlock() instanceof GeneratorBlock && !s.get(DONE);
+                },
+                () -> {
+                    BlockState s = world.getBlockState(pos);
+                    world.setBlockState(pos, s.with(PROGRESS, Math.max(0, s.get(PROGRESS) - (MAX + 10) / 20)));
+                    world.playSound(null, pos, SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.BLOCKS, 1.5f, 0.5f);
+                });
     }
 
     // гравець стоїть на одному з восьми сусідніх блоків

@@ -20,7 +20,7 @@ public final class Vault {
     private static final Map<GlobalPos, Long> BLOCKED = new HashMap<>();
 
     private static final class Move {
-        Vec3d from, to; int time, total; ServerWorld world; BlockPos breaking;
+        Vec3d from, to; int time, total; ServerWorld world; String label; Runnable done; java.util.function.BooleanSupplier valid;
     }
 
     public static void init() {
@@ -36,12 +36,12 @@ public final class Vault {
                 if (p == null || !p.isAlive() || p.getServerWorld() != m.world) { it.remove(); continue; }
                 double t = (double) ++m.time / m.total;
                 Vec3d at = m.from.lerp(m.to, t);
-                double jump = m.breaking == null ? Math.sin(Math.PI * t) * 0.6 : 0;
+                double jump = m.done == null ? Math.sin(Math.PI * t) * 0.6 : 0;
                 p.requestTeleport(at.x, at.y + jump, at.z);
-                if (m.breaking != null) {
-                    if (!m.world.getBlockState(m.breaking).getBlock().getClass().equals(PalletBlock.class)) { it.remove(); continue; }
-                    p.sendMessage(Text.literal("Ламаєш палетку: " + m.time * 100 / m.total + "%"), true);
-                    if (m.time >= m.total) m.world.breakBlock(m.breaking, false);
+                if (m.done != null) {
+                    if (!m.valid.getAsBoolean()) { it.remove(); continue; }
+                    p.sendMessage(Text.literal(m.label + ": " + m.time * 100 / m.total + "%"), true);
+                    if (m.time >= m.total) m.done.run();
                 }
                 if (m.time >= m.total) it.remove();
             }
@@ -87,14 +87,26 @@ public final class Vault {
 
     // вбивця стоїть на місці, поки ламає палетку
     public static void smash(World world, BlockPos pos, PlayerEntity player) {
-        if (MOVES.containsKey(player.getUuid()) || !near(pos, player)) return;
+        if (!near(pos, player)) return;
+        BlockPos at = pos.toImmutable();
+        action(world, player, SMASH, "Ламаєш палетку",
+                () -> world.getBlockState(at).getBlock() instanceof PalletBlock,
+                () -> world.breakBlock(at, false));
+        world.playSound(null, pos, SoundEvents.BLOCK_WOOD_HIT, SoundCategory.BLOCKS, 2f, 0.6f);
+    }
+
+    // дія на місці: прогрес, потім результат
+    public static void action(World world, PlayerEntity player, int ticks, String label,
+                              java.util.function.BooleanSupplier valid, Runnable done) {
+        if (MOVES.containsKey(player.getUuid())) return;
         Move m = new Move();
         m.world = (ServerWorld) world;
         m.from = m.to = player.getPos();
-        m.total = SMASH;
-        m.breaking = pos.toImmutable();
+        m.total = ticks;
+        m.label = label;
+        m.valid = valid;
+        m.done = done;
         MOVES.put(player.getUuid(), m);
-        world.playSound(null, pos, SoundEvents.BLOCK_WOOD_HIT, SoundCategory.BLOCKS, 2f, 0.6f);
     }
 
     private static boolean near(BlockPos pos, PlayerEntity player) {
