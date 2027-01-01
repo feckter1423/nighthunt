@@ -14,6 +14,7 @@ public class NightHunt implements ModInitializer {
 
     @Override public void onInitialize() {
         Vault.init();
+        Roles.init();
         add("generator", new GeneratorBlock(settings()));
         add("pallet", new PalletBlock(settings()));
         add("window", new WindowBlock(settings()));

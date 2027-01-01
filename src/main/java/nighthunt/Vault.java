@@ -20,7 +20,7 @@ public final class Vault {
     private static final Map<GlobalPos, Long> BLOCKED = new HashMap<>();
 
     private static final class Move {
-        Vec3d from, to; int time, total; ServerWorld world;
+        Vec3d from, to; int time, total; ServerWorld world; BlockPos breaking;
     }
 
     public static void init() {
@@ -36,7 +36,13 @@ public final class Vault {
                 if (p == null || !p.isAlive() || p.getServerWorld() != m.world) { it.remove(); continue; }
                 double t = (double) ++m.time / m.total;
                 Vec3d at = m.from.lerp(m.to, t);
-                p.requestTeleport(at.x, at.y + Math.sin(Math.PI * t) * 0.6, at.z);
+                double jump = m.breaking == null ? Math.sin(Math.PI * t) * 0.6 : 0;
+                p.requestTeleport(at.x, at.y + jump, at.z);
+                if (m.breaking != null) {
+                    if (!m.world.getBlockState(m.breaking).getBlock().getClass().equals(PalletBlock.class)) { it.remove(); continue; }
+                    p.sendMessage(Text.literal("Ламаєш палетку: " + m.time * 100 / m.total + "%"), true);
+                    if (m.time >= m.total) m.world.breakBlock(m.breaking, false);
+                }
                 if (m.time >= m.total) it.remove();
             }
         });
@@ -57,13 +63,45 @@ public final class Vault {
         return to;
     }
 
-    // палетки: миттєво, як і було
-    public static void over(World world, BlockPos pos, PlayerEntity player, Direction facing) {
+    private static final int PALLET = 22, SMASH = 46; // 1.1 та 2.3 секунди
+
+    // перелізти через скинуту палетку з будь-якої сторони
+    public static void pallet(World world, BlockPos pos, PlayerEntity player) {
         if (MOVES.containsKey(player.getUuid())) return;
-        BlockPos to = target(world, pos, player, facing);
-        if (to == null) return;
-        player.requestTeleport(to.getX() + 0.5, pos.getY(), to.getZ() + 0.5);
+        double dx = player.getX() - (pos.getX() + 0.5), dz = player.getZ() - (pos.getZ() + 0.5);
+        if (!near(pos, player)) return;
+        Direction dir = Math.abs(dx) > Math.abs(dz)
+                ? (dx > 0 ? Direction.WEST : Direction.EAST)
+                : (dz > 0 ? Direction.NORTH : Direction.SOUTH);
+        BlockPos to = pos.offset(dir);
+        if (!world.getBlockState(to).getCollisionShape(world, to).isEmpty()
+                || !world.getBlockState(to.up()).getCollisionShape(world, to.up()).isEmpty()) return;
+        Move m = new Move();
+        m.world = (ServerWorld) world;
+        m.from = player.getPos();
+        m.to = new Vec3d(to.getX() + 0.5, pos.getY(), to.getZ() + 0.5);
+        m.total = PALLET;
+        MOVES.put(player.getUuid(), m);
         world.playSound(null, pos, SoundEvents.BLOCK_WOOD_STEP, SoundCategory.PLAYERS, 1f, 1f);
+    }
+
+    // вбивця стоїть на місці, поки ламає палетку
+    public static void smash(World world, BlockPos pos, PlayerEntity player) {
+        if (MOVES.containsKey(player.getUuid()) || !near(pos, player)) return;
+        Move m = new Move();
+        m.world = (ServerWorld) world;
+        m.from = m.to = player.getPos();
+        m.total = SMASH;
+        m.breaking = pos.toImmutable();
+        MOVES.put(player.getUuid(), m);
+        world.playSound(null, pos, SoundEvents.BLOCK_WOOD_HIT, SoundCategory.BLOCKS, 2f, 0.6f);
+    }
+
+    private static boolean near(BlockPos pos, PlayerEntity player) {
+        double dx = Math.abs(player.getX() - (pos.getX() + 0.5)), dz = Math.abs(player.getZ() - (pos.getZ() + 0.5));
+        if (Math.max(dx, dz) <= 1.05 && Math.min(dx, dz) <= 0.8 && Math.abs(player.getY() - pos.getY()) <= 0.6) return true;
+        player.sendMessage(Text.literal("Підійди впритул"), true);
+        return false;
     }
 
     public static void window(World world, BlockPos pos, PlayerEntity player, Direction facing) {

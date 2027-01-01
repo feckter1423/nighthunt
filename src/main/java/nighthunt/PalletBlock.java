@@ -30,25 +30,30 @@ public class PalletBlock extends HorizontalFacingBlock {
     static VoxelShape wall(Direction f, double height) {
         return f.getAxis() == Direction.Axis.Z ? createCuboidShape(0, 0, 6, 16, height, 10) : createCuboidShape(6, 0, 0, 10, height, 16);
     }
+    // контур на весь блок: клікати можна з будь-якої сторони
     @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext ctx) {
-        return state.get(DOWN) ? wall(state.get(FACING), 14) : VoxelShapes.fullCube();
+        return VoxelShapes.fullCube();
     }
     @Override protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext ctx) {
-        return state.get(DOWN) ? wall(state.get(FACING), 24) : VoxelShapes.empty();
+        return state.get(DOWN) ? createCuboidShape(0, 0, 0, 16, 24, 16) : VoxelShapes.empty();
     }
     @Override protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
         if (world.isClient) return ActionResult.SUCCESS;
-        if (!state.get(DOWN)) {
-            world.setBlockState(pos, state.with(DOWN, true));
-            world.playSound(null, pos, SoundEvents.BLOCK_WOOD_FALL, SoundCategory.BLOCKS, 2f, 0.6f);
-        } else if (player.isSneaking()) {
-            world.breakBlock(pos, false);
+        Roles.Role role = Roles.get(player.getUuid());
+        if (role == null) {
+            player.sendMessage(Text.literal("Обери роль: /nh survivor або /nh murderer"), true);
+        } else if (!state.get(DOWN)) {
+            if (role == Roles.Role.SURVIVOR) {
+                world.setBlockState(pos, state.with(DOWN, true));
+                world.playSound(null, pos, SoundEvents.BLOCK_WOOD_FALL, SoundCategory.BLOCKS, 2f, 0.6f);
+            }
+        } else if (role == Roles.Role.SURVIVOR) {
+            Vault.pallet(world, pos, player);
         } else {
-            Vault.over(world, pos, player, state.get(FACING));
+            Vault.smash(world, pos, player);
         }
         return ActionResult.SUCCESS;
     }
-
     @Override protected MapCodec<? extends HorizontalFacingBlock> getCodec() { return CODEC; }
     @Override public BlockState getPlacementState(ItemPlacementContext ctx) {
         return getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
